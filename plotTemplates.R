@@ -270,7 +270,7 @@ create_multi_line_plot <- function(data_list, x_col, y_col, labels, title = "Mul
 # p7 <- create_multi_line_plot(list(sensor1, sensor2), "time", "temp", c("Sensor 1", "Sensor 2"), "Temperature Over Time")
 # print(p7)
 
-# Example 8: Multi-Line Plot Example 
+# Template 8: Multi-Line Plot Example 
 # # Assuming you have data frames for each sensor
 # sensor1_data <- data.frame(time = your_times, temperature = sensor1_readings)
 # sensor2_data <- data.frame(time = your_times, temperature = sensor2_readings)
@@ -283,3 +283,55 @@ create_multi_line_plot <- function(data_list, x_col, y_col, labels, title = "Mul
 #   "Temperature Comparison"
 # )
 # print(p)
+
+# Template 9: Faceted Line Plot
+create_faceted_line_plot <- function(data_list, x_col, y_col, labels, types, title = "Faceted Plot", x_label = NULL, y_label = NULL, manual_colors = NULL, show_points = TRUE, show_lines = TRUE, add_smooth = FALSE, smooth_span = 0.75) {
+  # data_list: list of data frames
+  # labels: vector of labels for each dataset (for the legend/color)
+  # types: vector of types for each dataset (for faceting)
+  
+  combined <- bind_rows(lapply(seq_along(data_list), function(i) {
+    df <- data_list[[i]]
+    df$dataset <- labels[i]
+    df$facet_type <- types[i]
+    df
+  }))
+  
+  p <- ggplot(combined, aes(x = .data[[x_col]], y = .data[[y_col]], color = dataset))
+  
+  if (show_lines) {
+    p <- p + geom_line(linewidth = plot_config$line_size)
+  }
+  
+  if (show_points) {
+    p <- p + geom_point(size = plot_config$point_size, alpha = plot_config$alpha_points)
+  }
+  
+  if (add_smooth) {
+    p <- p + geom_smooth(method = "loess", se = FALSE, span = smooth_span, linewidth = plot_config$smooth_size)
+  }
+  
+  p <- p + facet_grid(rows = vars(facet_type), scales = "free_y", switch = "y") +
+    labs(title = title, x = if(!is.null(x_label)) x_label else x_col, y = NULL, color = NULL) +
+    theme_minimal(base_size = plot_config$base_size) +
+    theme(
+      plot.title = element_text(hjust = 0.5, face = "bold"),
+      legend.position = plot_config$legend_position,
+      axis.title.x = element_text(margin = margin(t = 15)),
+      plot.margin = margin(t = 20, r = 20, b = 20, l = 20),
+      text = element_text(family = plot_config$font_family),
+      strip.text = element_text(face = "bold", size = plot_config$base_size * 0.9),
+      strip.placement = "outside"
+    )
+  
+  if (!is.null(manual_colors)) {
+    p <- p + scale_color_manual(values = manual_colors)
+  } else {
+    p <- p + scale_color_manual(values = plot_config$default_colors)
+  }
+  
+  return(p)
+}
+
+# Example usage:
+# create_faceted_line_plot(list(data1, data2, data3), "time", "value", c("Sensor 1", "Sensor 2", "Sensor 3"), c("Temp", "Fan", "Current"))
